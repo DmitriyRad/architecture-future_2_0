@@ -1,0 +1,126 @@
+{
+  "basePath": "/techradar",
+  "baseUrl": "http://localhost:3000/techradar",
+  "toggles": {
+    "showChart": true,
+    "showTagFilter": true,
+    "showSegmentList": true,
+    "showEmptyRings": false
+  },
+  "sections": [
+    "radar",
+    "tags",
+    "list"
+  ],
+  "colors": {
+    "foreground": "#ffffff",
+    "background": "#173d7a",
+    "highlight": "#029df7",
+    "content": "#ffffff",
+    "text": "#575757",
+    "link": "#029df7",
+    "border": "rgba(255, 255, 255, 0.1)",
+    "tag": "rgba(255, 255, 255, 0.1)"
+  },
+  "segments": [
+    {
+      "id": "languages-and-frameworks",
+      "title": "Languages & Frameworks",
+      "description": "Языки программирования и фреймворки для финтех-, медицинских и ИИ-сервисов.",
+      "label": "Quadrant 1",
+      "color": "#84BFA4"
+    },
+    {
+      "id": "methods-and-patterns",
+      "title": "Methods & Patterns",
+      "description": "Архитектурные подходы, методологии и практики управления данными.",
+      "label": "Quadrant 2",
+      "color": "#248EA6"
+    },
+    {
+      "id": "platforms-and-services",
+      "title": "Platforms & Services",
+      "description": "Платформенные сервисы, облачная инфраструктура, интеграции и платформы данных.",
+      "label": "Quadrant 3",
+      "color": "#F25244"
+    },
+    {
+      "id": "tools",
+      "title": "Tools",
+      "description": "Инструменты для BI, наблюдаемости, безопасности, CI/CD и Data Governance.",
+      "label": "Quadrant 4",
+      "color": "#F2A25C"
+    }
+  ],
+  "rings": [
+    {
+      "id": "adopt",
+      "title": "Adopt / Внедрять",
+      "description": "Критично для достижения бизнес-целей в горизонте года.",
+      "color": "#5cb449",
+      "radius": 0.5,
+      "strokeWidth": 5
+    },
+    {
+      "id": "trial",
+      "title": "Trial / Пилотировать",
+      "description": "Нужно запустить пилот и подготовить к масштабированию.",
+      "color": "#faa03d",
+      "radius": 0.69,
+      "strokeWidth": 3
+    },
+    {
+      "id": "assess",
+      "title": "Assess / Оценивать",
+      "description": "Перспективно, но требует дополнительной оценки применимости и рисков.",
+      "color": "#029df7",
+      "radius": 0.85,
+      "strokeWidth": 2
+    },
+    {
+      "id": "hold",
+      "title": "Hold / Ограничить",
+      "description": "Не развивать как целевую технологию, использовать только для поддержки наследия до миграции.",
+      "color": "#688190",
+      "radius": 1,
+      "strokeWidth": 0.75
+    }
+  ],
+  "flags": {
+    "new": {
+      "color": "#f1235a",
+      "title": "New",
+      "titleShort": "N",
+      "description": "New in this version"
+    },
+    "changed": {
+      "color": "#40a7d1",
+      "title": "Changed",
+      "titleShort": "C",
+      "description": "Recently changed"
+    },
+    "default": {
+      "description": "Unchanged"
+    }
+  },
+  "chart": {
+    "size": 800,
+    "blipSize": 12
+  },
+  "footerLinks": [],
+  "labels": {
+    "title": "Технологический радар - Будущее 2.0",
+    "quadrant": "Квадрант",
+    "quadrantOverview": "Обзор квадранта",
+    "zoomIn": "Открыть",
+    "filterByTag": "Фильтр по тегу",
+    "footer": "Технологический радар для проектной работы: целевая архитектура данных, Data Mesh, self-service BI, облачная платформа и снижение зависимости от legacy DWH.",
+    "notUpdated": "Элемент не обновлялся в последних версиях радара.",
+    "notFound": "404 - Страница не найдена",
+    "pageAbout": "Как использовать технологический радар",
+    "pageOverview": "Обзор технологий",
+    "pageSearch": "Поиск",
+    "searchPlaceholder": "Что ищем?",
+    "metaDescription": "Технологический радар компании Будущее 2.0 для поддержки медицинских, финтех, ИИ и партнерских бизнес-сценариев."
+  }
+}

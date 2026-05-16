@@ -1,0 +1,165 @@
+@startuml
+' DFD for Future 2.0 domain data flows
+' Can be rendered by PlantUML
+
+!theme plain
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam rectangle {
+  BackgroundColor White
+  BorderColor Black
+  RoundCorner 18
+}
+skinparam database {
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam queue {
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam cloud {
+  BackgroundColor White
+  BorderColor Black
+}
+
+title Будущее 2.0 - Data Flow Diagram целевой доменной архитектуры
+
+actor "Оператор клиники" as operator
+actor "Врач" as doctor
+actor "Бизнес-пользователь\n/ аналитик" as analyst
+actor "Партнёр\nфарма / электроника" as partner
+
+rectangle "Домен Клиники" as clinic {
+  rectangle "Clinic Portal / CRM\nРабочее место оператора" as clinic_ui
+  rectangle "Clinical Core Service\nЗаписи, клиники, пациенты" as clinic_core
+  database "Clinic DB\nоперационные данные" as clinic_db
+}
+
+rectangle "Домен Медицинских данных" as med {
+  rectangle "EHR / Medical Records Service\nКарты, истории болезни" as ehr
+  rectangle "Diagnostic Results Service\nрезультаты исследований, снимки" as diag
+  database "Medical Data Store\nPHI/PII, доступ по ролям" as med_store
+}
+
+rectangle "Домен ИИ-сервисов" as ai {
+  rectangle "AI Gateway\nобезличивание, контроль согласий" as ai_gw
+  rectangle "AI Inference Services\nPython ML-модели" as ai_infer
+  database "AI Feature Store\nобезличенные признаки" as ai_feature
+}
+
+rectangle "Домен Финтех / Банк" as fintech {
+  rectangle "Fintech Product Services\nкредиты, счета, платежи" as fin_core
+  rectangle "Credit Decisioning\nскоринг, лимиты, риски" as scoring
+  database "Fintech DB\nфинансовые события" as fin_db
+}
+
+rectangle "Партнёрский домен" as partners {
+  rectangle "Partner API Gateway\nконтракты, лимиты, безопасность" as partner_api
+  rectangle "Partner Adapter Services\nфарма, электроника" as partner_adapter
+  database "Partner Integration DB\nкаталоги, заказы, статусы" as partner_db
+}
+
+rectangle "Платформа данных" as data_platform {
+  queue "Event Streaming Platform\nKafka / managed streaming" as kafka
+  rectangle "Data Contracts & Schema Registry\nверсии событий, правила качества" as schema
+  rectangle "Ingestion / CDC / ELT\nпотоковая и пакетная загрузка" as ingestion
+  database "Data Lakehouse\nraw / curated / marts" as lakehouse
+  database "Domain Data Marts\nClinic / Fintech / Partner / AI" as marts
+  rectangle "Self-Service Data Portal\nкаталог, конструктор отчётов" as portal
+  rectangle "Access Control / Data Governance\nRBAC, ABAC, lineage, audit" as governance
+}
+
+rectangle "BI и отчётность" as bi {
+  rectangle "Power BI / BI слой\nдашборды и регламентные отчёты" as powerbi
+}
+
+cloud "Облачная инфраструктура\nKubernetes / managed DB / object storage" as cloud
+
+database "Legacy DWH\nMS SQL Server 2008\nтолько временная система-источник" as legacy_dwh
+rectangle "Legacy ESB\nApache Camel\nпостепенный вывод из критичного контура" as legacy_esb
+
+operator --> clinic_ui : Ввод данных клиента, запись, операции
+clinic_ui --> clinic_core : Клиентские и операционные команды
+clinic_core --> clinic_db : CRUD операционных данных
+clinic_core --> kafka : Domain events:\nPatientRegistered, VisitCompleted
+clinic_core --> ingestion : CDC / batch для исторических данных
+
+doctor --> ehr : Ведение медкарты
+clinic_core --> ehr : Контекст пациента / визита
+ehr --> med_store : Медкарты и истории болезни
+diag --> med_store : Снимки и результаты исследований
+ehr --> kafka : Medical events без содержимого карты\nMedicalRecordUpdated, ConsentChanged
+diag --> kafka : DiagnosticResultReady metadata
+
+ai_gw --> med_store : Запрос медданных по согласию\nи уровню доступа
+ai_gw --> ai_infer : Обезличенные данные / снимки
+ai_infer --> ai_feature : Признаки и результаты модели
+ai_infer --> kafka : AIAnalysisCompleted\nDiagnosisSuggestionCreated
+ai_infer --> ehr : Результат анализа врачу\nне в аналитическую витрину
+
+fin_core --> fin_db : Операции по счетам, кредитам, платежам
+scoring --> fin_db : Решения, лимиты, рисковые признаки
+fin_core --> kafka : Financial events:\nLoanIssued, PaymentReceived
+scoring --> kafka : CreditDecisionCalculated
+fin_core --> ingestion : CDC финансовых данных
+
+partner --> partner_api : Подключение новых партнёров
+partner_api --> partner_adapter : Контрактный API / webhook
+partner_adapter --> partner_db : Каталоги, заказы, статусы
+partner_adapter --> kafka : Partner events:\nCatalogUpdated, OrderStatusChanged
+partner_adapter --> fin_core : Оплата / кредитование покупки
+partner_adapter --> clinic_core : Заказ в контексте услуги клиники
+
+kafka --> schema : Проверка контрактов событий
+ingestion --> lakehouse : Raw / normalized data
+kafka --> ingestion : Streaming ingestion
+legacy_dwh --> ingestion : Исторические данные и временные выгрузки
+legacy_esb --> ingestion : Временные интеграционные потоки
+clinic_db --> ingestion : CDC
+fin_db --> ingestion : CDC
+partner_db --> ingestion : CDC
+ai_feature --> ingestion : Обезличенные AI-результаты
+
+lakehouse --> marts : Curated datasets / business marts
+marts --> portal : Семантический слой и наборы данных
+portal --> powerbi : Готовые датасеты / отчёты
+analyst --> portal : Поиск данных, сбор отчётов\nв рамках прав доступа
+analyst --> powerbi : Дашборды и KPI
+
+governance --> portal : Политики доступа
+ governance --> lakehouse : Маскирование / аудит / lineage
+ governance --> marts : Data quality rules
+ schema --> kafka : Разрешённые версии событий
+
+cloud .. clinic
+cloud .. med
+cloud .. ai
+cloud .. fintech
+cloud .. partners
+cloud .. data_platform
+
+note right of med_store
+Медицинские карты, истории болезни и снимки
+не попадают в аналитическую витрину.
+В аналитику передаются только разрешённые
+метаданные и обезличенные агрегаты.
+end note
+
+note bottom of kafka
+Ключевой принцип: домены публикуют события
+и владеют своей моделью данных.
+Новая бизнес-логика добавляется в доменные сервисы,
+а не в DWH.
+end note
+
+note bottom of portal
+Поддерживаемые бизнес-сценарии:
+1. Быстрая отчётность через витрины и self-service.
+2. Независимое развитие клиник, финтеха, ИИ и партнёров.
+3. Быстрое подключение фармацевтики и электроники через Partner API.
+4. Снижение зависимости от legacy DWH и ESB.
+end note
+
+@enduml

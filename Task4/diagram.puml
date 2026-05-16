@@ -1,0 +1,80 @@
+@startuml
+title Будущее 2.0 - локальная автоматизация развёртывания через Terraform + Docker
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor "Архитектор / DevOps" as DevOps
+
+rectangle "Локальная машина / Docker Desktop" as Local {
+  component "Terraform CLI" as Terraform
+  component "Docker Provider\nkreuzwerker/docker" as Provider
+  component "Docker Engine" as Docker
+
+  rectangle "Terraform-managed resources" as Managed {
+    node "Docker Network\nfuture20-network" as Network
+
+    database "PostgreSQL 16\nfuture20-postgres\nport 5432" as Postgres
+    queue "Redis 7\nfuture20-redis\nport 6379" as Redis
+    storage "MinIO\nS3-compatible object storage\nports 9000/9001" as Minio
+
+    component "API Gateway\nnginx container\nport 8080" as ApiGateway
+    component "Self-Service Portal\nnginx container\nport 8081" as Portal
+    component "Data Catalog\nnginx container\nport 8082" as Catalog
+    component "Reporting Service\nnginx container\nport 8083" as Reporting
+
+    artifact "Docker Volume\nfuture20-postgres-data" as PgVolume
+    artifact "Docker Volume\nfuture20-minio-data" as MinioVolume
+  }
+
+  rectangle "Manual components" as Manual {
+    component "Docker Desktop\nзапускается вручную" as DockerDesktop
+    component "terraform init / plan / apply\nзапускается вручную" as TfCommands
+    artifact "Скриншот terraform apply\nдобавляется в PR вручную" as Screenshot
+  }
+}
+
+DevOps --> TfCommands
+TfCommands --> Terraform
+Terraform --> Provider
+Provider --> Docker
+Docker --> Network
+
+Network -- Postgres
+Network -- Redis
+Network -- Minio
+Network -- ApiGateway
+Network -- Portal
+Network -- Catalog
+Network -- Reporting
+
+Postgres -- PgVolume
+Minio -- MinioVolume
+
+ApiGateway ..> Postgres : чтение метаданных / настройки
+ApiGateway ..> Redis : кэш / сессии
+ApiGateway ..> Minio : файлы / выгрузки
+Portal ..> ApiGateway : пользовательские запросы
+Catalog ..> Postgres : каталог данных / ACL
+Catalog ..> Redis : кэш метаданных
+Reporting ..> Postgres : витрины / агрегаты
+Reporting ..> Minio : выгрузки отчётов
+
+DockerDesktop -[hidden]- TfCommands
+TfCommands -[hidden]- Screenshot
+
+legend right
+  Управляется Terraform:
+  - Docker network
+  - Docker volumes
+  - Docker containers
+  - ports/env/dependencies
+
+  Вручную:
+  - установка Docker Desktop
+  - установка Terraform
+  - запуск terraform-команд
+  - скриншот результата apply
+endlegend
+@enduml

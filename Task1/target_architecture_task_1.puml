@@ -1,0 +1,105 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Будущее 2.0 - целевая архитектура через 1 год (C4 Container)
+
+Person(operator, "Оператор клиники", "Работает с клиентами, вводит операционные данные")
+Person(doctor, "Врач", "Работает с медицинскими данными и ИИ-сервисами")
+Person(analyst, "Бизнес-пользователь / аналитик", "Строит отчёты и собственные витрины в рамках доступа")
+Person(manager, "Руководитель", "Получает управленческую отчётность и KPI")
+
+System_Ext(aiServices, "ИИ-сервисы", "Python", "Диагностика и поддержка врачебных решений на медицинских данных")
+System_Ext(fintechServices, "Финтех-сервисы", "Java / Golang", "Банковские и финансовые продукты")
+System_Ext(pharma, "Фармацевтические компании", "Новые партнёры", "Поставки, назначения, справочники, коммерческие данные")
+System_Ext(electronics, "Производитель мед. оборудования", "Новый партнёр", "Данные оборудования, инвентаризация, сервисное обслуживание")
+
+System_Boundary(cloud, "Облачная платформа Будущее 2.0") {
+
+    Container(apiGateway, "API Gateway", "Managed Gateway / Nginx / Kong", "Единая точка входа, маршрутизация, rate limit, TLS")
+    Container(iam, "IAM / Access Control", "OIDC / RBAC / ABAC", "Единая аутентификация, авторизация, разграничение доступа к данным")
+    Container(audit, "Audit & Compliance Service", "Java / Kafka consumer", "Аудит доступа к медицинским и финансовым данным")
+
+    Container_Boundary(medDomain, "Домен: Клиники и медицинские операции") {
+        Container(clinicApp, "Clinic Operations Portal", "Web application", "Новый интерфейс для операторов вместо PowerBuilder")
+        Container(medCore, "Medical Core Service", "Java / .NET", "Клиенты, расписания, клинические операции, персонал, инвентаризация")
+        Container(medStore, "Medical Operational DB", "PostgreSQL / SQL managed", "Операционные медицинские данные. Медкарты и исследования не отправляются в аналитическую витрину")
+        Container(medFiles, "Medical Files Storage", "Object Storage", "Снимки и результаты исследований для медицинских процессов")
+    }
+
+    Container_Boundary(finDomain, "Домен: Финтех") {
+        Container(finCore, "Fintech Core Services", "Java / Golang", "Кредиты, счета, финансовые продукты, банковская лицензия")
+        Container(finStore, "Fintech Operational DB", "PostgreSQL / SQL managed", "Финансовые операционные данные")
+    }
+
+    Container_Boundary(integration, "Интеграционный слой") {
+        Container(eventBus, "Event Streaming Platform", "Kafka / Managed Streaming", "Доменные события, near real-time обмен данными")
+        Container(integrationApi, "Integration Services", "Apache Camel / Java", "Антикоррупционный слой для legacy ESB и внешних партнёров")
+        Container(schemaRegistry, "Schema Registry", "Avro / JSON Schema", "Контракты событий и контроль совместимости")
+        Container(cdc, "CDC / Data Capture", "Debezium / Managed CDC", "Инкрементальная загрузка из операционных БД и legacy DWH")
+    }
+
+    Container_Boundary(dataPlatform, "Платформа данных и самообслуживания") {
+        Container(dataLake, "Data Lakehouse", "Object Storage + Delta/Iceberg", "Единое хранилище для доменных датасетов, историчности и больших объёмов")
+        Container(dbt, "Transformation & Data Quality", "dbt / Spark / Airflow", "ELT-трансформации, контроль качества, публикация data marts")
+        Container(dataCatalog, "Data Catalog & Lineage", "DataHub / OpenMetadata", "Каталог данных, владельцы, lineage, правила доступа")
+        Container(dataPortal, "Self-Service Data Portal", "Web application", "Конструктор отчётов, поиск датасетов, запрос доступа")
+        Container(semanticLayer, "Semantic Layer / Metrics Store", "Cube / dbt Semantic Layer", "Единые бизнес-метрики и согласованные KPI")
+        Container(reportingMarts, "Domain Data Marts", "Columnar DB / Warehouse", "Финансовые, операционные, инвентарные и управленческие витрины")
+        Container(bi, "BI-система", "Power BI", "Дашборды и регламентная отчётность поверх витрин")
+    }
+
+    Container_Boundary(legacy, "Legacy-зона временного сохранения") {
+        Container(legacyDwh, "Legacy DWH", "Microsoft SQL Server 2008", "Существующая логика и исторические данные на период миграции")
+        Container(legacyPowerBuilder, "Legacy PowerBuilder UI", "PowerBuilder", "Временная поддержка отдельных старых процессов")
+        Container(legacyEsb, "Legacy ESB", "Apache Camel", "Старая шина данных, постепенно заменяется интеграционными сервисами и событиями")
+    }
+}
+
+Rel(operator, clinicApp, "Работает с клиентами и операционными процессами", "HTTPS")
+Rel(doctor, clinicApp, "Использует медицинские данные и результаты ИИ")
+Rel(clinicApp, apiGateway, "Запросы к backend API", "HTTPS")
+Rel(apiGateway, iam, "Проверка токенов и прав доступа", "OIDC")
+Rel(apiGateway, medCore, "Медицинские операции", "REST")
+Rel(medCore, medStore, "Читает/пишет операционные данные", "SQL")
+Rel(medCore, medFiles, "Хранит снимки и исследования", "S3 API")
+Rel(medCore, aiServices, "Передаёт медицинские данные для диагностики", "API / async")
+
+Rel(apiGateway, finCore, "Финансовые операции", "REST")
+Rel(finCore, finStore, "Читает/пишет финтех-данные", "SQL")
+
+Rel(medCore, eventBus, "Публикует доменные события без медкарт и исследований", "Kafka")
+Rel(finCore, eventBus, "Публикует финансовые события", "Kafka")
+Rel(pharma, integrationApi, "Интеграция нового бизнес-направления", "API / Events")
+Rel(electronics, integrationApi, "Интеграция оборудования и инвентаризации", "API / Events")
+Rel(integrationApi, eventBus, "Нормализованные события", "Kafka")
+Rel(integrationApi, schemaRegistry, "Проверка контрактов", "Schema API")
+Rel(cdc, legacyDwh, "Считывает изменения на период миграции", "CDC / batch")
+Rel(cdc, eventBus, "Публикует изменения legacy-данных", "Kafka")
+
+Rel(eventBus, dataLake, "Потоковая загрузка событий", "Streaming")
+Rel(cdc, dataLake, "Инкрементальная загрузка исторических данных", "CDC")
+Rel(dataLake, dbt, "Сырые и очищенные слои данных", "ELT")
+Rel(dbt, reportingMarts, "Публикует витрины по доменам", "SQL / batch / incremental")
+Rel(dbt, dataCatalog, "Метаданные, качество, lineage", "API")
+Rel(reportingMarts, semanticLayer, "Единые метрики", "SQL")
+Rel(semanticLayer, dataPortal, "Доступные показатели и срезы", "API")
+Rel(dataCatalog, dataPortal, "Каталог датасетов и правила доступа", "API")
+Rel(dataPortal, iam, "Проверка ролей и политик доступа", "OIDC / ABAC")
+Rel(analyst, dataPortal, "Создаёт отчёты и датасеты самообслуживания", "HTTPS")
+Rel(manager, bi, "Смотрит KPI и отчётность", "HTTPS")
+Rel(bi, semanticLayer, "Использует согласованные метрики", "SQL / API")
+Rel(bi, reportingMarts, "Строит дашборды поверх витрин", "SQL")
+
+Rel(audit, eventBus, "Получает события доступа и изменений", "Kafka")
+Rel(dataPortal, audit, "Аудит обращений к данным", "API / Events")
+Rel(apiGateway, audit, "Аудит пользовательских операций", "API / Events")
+
+Rel(legacyPowerBuilder, legacyDwh, "Старые процессы на переходный период", "SQL")
+Rel(legacyEsb, legacyDwh, "Существующие интеграции", "SQL / Camel routes")
+Rel(legacyEsb, integrationApi, "Постепенная миграция интеграций", "API")
+
+SHOW_LEGEND()
+
+@enduml
